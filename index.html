@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Savlon Project and AMC Tracker</title>
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-sidebar: #0f172a;
+      --bg-sidebar-hover: #1e293b;
+      --bg-sidebar-active: #0284c7;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #e2e8f0;
+      --border: #cbd5e1;
+      --primary: #0369a1;
+      --primary-hover: #075985;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    body { background: var(--bg-app); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+    .top-header { background: linear-gradient(90deg, #0b1324 0%, #0f2942 100%); color: #fff; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 3px solid #0284c7; position: sticky; top: 0; z-index: 120; flex-wrap: wrap; }
+    .brand-block { display: flex; align-items: center; gap: 12px; }
+    .brand-logo-box { width: 54px; height: 42px; border-radius: 8px; background: #fff; padding: 3px; display: flex; align-items: center; justify-content: center; border: 1.5px solid #38bdf8; flex-shrink: 0; }
+    .brand-title { font-size: 18px; font-weight: 700; line-height: 1.2; }
+    .brand-meta { font-size: 12px; color: #bae6fd; display: flex; align-items: center; gap: 7px; margin-top: 2px; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .status-dot.disconnected { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.8); }
+    .status-dot.connected { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.8); }
+    .header-search { flex: 1; max-width: 330px; min-width: 190px; }
+    .header-search input { width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #38bdf8; background: rgba(255,255,255,0.12); color: #fff; font-size: 13px; outline: none; }
+    .header-search input::placeholder { color: #cbd5e1; }
+    .sync-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 8px 13px; border-radius: 6px; border: none; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease; text-decoration: none; }
+    .btn-load { background: #0284c7; color: #fff; }
+    .btn-load:hover { background: #0369a1; }
+    .btn-sync { background: #16a34a; color: #fff; }
+    .btn-sync:hover { background: #15803d; }
+    .btn-alert { background: #dc2626; color: #fff; }
+    .btn-alert:hover { background: #b91c1c; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; color: var(--text-main); border: 1px solid var(--border); }
+    .btn-outline:hover { background: #f8fafc; }
+    .app-shell { display: flex; flex: 1; min-height: calc(100vh - 64px); }
+    .sidebar { width: 260px; background: var(--bg-sidebar); color: var(--text-light); padding: 14px 10px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    .sidebar-section-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.8px; color: #94a3b8; padding: 10px 12px 4px; font-weight: 700; }
+    .nav-item { width: 100%; text-align: left; background: transparent; color: var(--text-light); border: none; padding: 9px 11px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .nav-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .nav-icon { width: 24px; height: 24px; border-radius: 6px; background: rgba(148,163,184,0.16); color: #7dd3fc; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .nav-item:hover { background: var(--bg-sidebar-hover); }
+    .nav-item.active { background: var(--bg-sidebar-active); color: #fff; font-weight: 700; }
+    .nav-badge { background: #dc2626; color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 700; }
+    .sidebar-footer-credit { margin-top: auto; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+    .sidebar-credit-badge { width: 32px; height: 32px; border-radius: 6px; background: #0284c7; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .sidebar-credit-sub { font-size: 10.5px; color: #94a3b8; }
+    .sidebar-credit-name { font-size: 13px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+    .main-content { flex: 1; padding: 18px 22px 36px; overflow-x: auto; }
+    .sync-status-strip { background: #e0f2fe; border: 1px solid #7dd3fc; color: #0c4a6e; padding: 9px 14px; border-radius: 8px; font-size: 12.5px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .alert-panel { background: #fff5f5; border: 1.5px solid #ef4444; border-left: 6px solid #dc2626; border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; box-shadow: var(--shadow); }
+    .alert-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+    .alert-title { font-size: 14px; font-weight: 800; color: #991b1b; }
+    .alert-row { background: #fff; border: 1px solid #fecaca; border-radius: 6px; padding: 9px 12px; margin-top: 7px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .alert-urgent-tag { color: #fff; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 4px; }
+    .block-heading { font-size: 13.5px; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.6px; margin: 16px 0 10px; padding-bottom: 5px; border-bottom: 2px solid #cbd5e1; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .grid-work-top { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+    .grid-sub-4, .grid-billing-4, .grid-charts-2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .grid-charts-2 { grid-template-columns: repeat(2, 1fr); }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 13px 15px; box-shadow: var(--shadow); }
+    .kpi-card.executive-center { background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%); border: 1.5px solid #0284c7; text-align: center; }
+    .kpi-title { font-size: 12.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 21px; font-weight: 800; color: #0f172a; }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 5px; }
+    .jv-split-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .jv-box { background: #fff; border: 1px solid #bae6fd; border-radius: 6px; padding: 8px 9px; text-align: center; }
+    .jv-label { font-size: 11px; color: #64748b; font-weight: 600; }
+    .jv-num { font-size: 14.5px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+    .chip-bar { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip-btn { padding: 5px 11px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .chip-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.data-table thead th { position: sticky; top: 0; background: #0f172a; color: #fff; padding: 10px; text-align: left; z-index: 5; }
+    table.data-table tbody td { padding: 9px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    #flashStatusBanner { position: fixed; top: 72px; right: 22px; z-index: 500; padding: 12px 18px; border-radius: 8px; font-weight: 800; font-size: 13px; box-shadow: 0 8px 24px rgba(15,23,42,0.24); display: none; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.58); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 400; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: #fff; width: 100%; max-width: 760px; max-height: 92vh; overflow-y: auto; border-radius: 10px; box-shadow: 0 20px 45px rgba(15,23,42,0.35); border: 1px solid #cbd5e1; }
+    .modal-header { padding: 13px 18px; background: #0f172a; color: #fff; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #0284c7; }
+    .modal-header h3 { font-size: 15px; font-weight: 700; }
+    .modal-close { background: transparent; border: none; color: #cbd5e1; font-size: 20px; cursor: pointer; }
+    .modal-body { padding: 16px 18px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    .form-field label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    .form-field input, .form-field select, .form-field textarea { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; color: #0f172a; background: #fff; }
+    .modal-footer { padding: 12px 18px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px; }
+    @media print { .sidebar, .sync-controls, .header-search, .sync-status-strip, .chip-bar, .btn, #flashStatusBanner { display: none !important; } body { background: #fff; } .main-content { padding: 0; } }
+    @media (max-width: 1100px) { .grid-work-top, .grid-sub-4, .grid-billing-4, .grid-charts-2 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 780px) { .app-shell { flex-direction: column; } .sidebar { width: 100%; } .grid-work-top, .grid-sub-4, .grid-billing-4, .grid-charts-2 { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="top-header">
+    <div class="brand-block">
+      <div class="brand-logo-box">
+        <svg width="46" height="32" viewBox="0 0 92 64" aria-label="SAVLON">
+          <rect x="2" y="2" width="88" height="60" rx="8" fill="#0f2942"/>
+          <text x="46" y="40" text-anchor="middle" fill="#38bdf8" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="900">SAVLON</text>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Savlon Project and AMC Tracker</div>
+        <div class="brand-meta">
+          <span class="status-dot disconnected" id="syncDot"></span>
+          <span id="headerReadyLabel" style="font-weight:700; color:#fecaca;">Ready</span>
+          <span id="headerSyncTime" style="font-size:11.5px; color:#cbd5e1;"></span>
+        </div>
+      </div>
+    </div>
+    <div class="header-search">
+      <input type="text" id="globalSearchInput" placeholder="Search Est No, Work Name, MB No, SD/EMD..." oninput="renderActiveView()" />
+    </div>
+    <div class="sync-controls">
+      <button class="btn btn-load" onclick="loadSheetData()">Load Sheet</button>
+      <button class="btn btn-sync" onclick="syncSheetData()">Sync</button>
+      <button class="btn btn-alert" onclick="switchView('alerts')">Alerts (<span id="topAlertCount">0</span>)</button>
+      <button class="btn btn-outline" onclick="window.print()">Print / PDF</button>
+    </div>
+  </header>
+  <div id="flashStatusBanner"></div>
+<div class="app-shell">
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-section-label">Main Control</div>
+      <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')">
+        <span class="nav-left"><span class="nav-icon">DB</span><span>Dashboard</span></span>
+      </button>
+      <button class="nav-item" data-view="alerts" onclick="switchView('alerts')">
+        <span class="nav-left"><span class="nav-icon">AL</span><span>Alerts &amp; EOT</span></span>
+        <span class="nav-badge" id="sideAlertCount">0</span>
+      </button>
+      <button class="nav-item" data-view="completed_projects" onclick="switchView('completed_projects')">
+        <span class="nav-left"><span class="nav-icon" style="color:#4ade80;">OK</span><span>Completed Projects</span></span>
+        <span class="nav-badge" style="background:#15803d;" id="sideCompletedCount">0</span>
+      </button>
+
+      <div class="sidebar-section-label">Work Orders &amp; Deposit</div>
+      <button class="nav-item" data-view="pwd_nashik" onclick="switchView('pwd_nashik')"><span class="nav-left"><span class="nav-icon">PN</span><span>PWD Nashik (Deposit)</span></span></button>
+      <button class="nav-item" data-view="pwd_mumbai" onclick="switchView('pwd_mumbai')"><span class="nav-left"><span class="nav-icon">PM</span><span>PWD Mumbai/Thane (Deposit)</span></span></button>
+      <button class="nav-item" data-view="private" onclick="switchView('private')"><span class="nav-left"><span class="nav-icon">PR</span><span>Private Projects</span></span></button>
+
+      <div class="sidebar-section-label">Below 10L &amp; TS Balance</div>
+      <button class="nav-item" data-view="below10_nashik" onclick="switchView('below10_nashik')"><span class="nav-left"><span class="nav-icon">SN</span><span>Below 10L - Nashik SR</span></span></button>
+      <button class="nav-item" data-view="below10_thane" onclick="switchView('below10_thane')"><span class="nav-left"><span class="nav-icon">ST</span><span>Below 10L - Thane SR</span></span></button>
+      <button class="nav-item" data-view="ts_nashik" onclick="switchView('ts_nashik')"><span class="nav-left"><span class="nav-icon">TN</span><span>Nashik TS Balance</span></span></button>
+      <button class="nav-item" data-view="ts_mumbai_thane" onclick="switchView('ts_mumbai_thane')"><span class="nav-left"><span class="nav-icon">TM</span><span>Mumbai/Thane TS Balance</span></span></button>
+
+      <div class="sidebar-section-label">Deposits &amp; Retention</div>
+      <button class="nav-item" data-view="sd_tracker" onclick="switchView('sd_tracker')"><span class="nav-left"><span class="nav-icon">SD</span><span>SD (Security Deposit)</span></span></button>
+      <button class="nav-item" data-view="emd_tracker" onclick="switchView('emd_tracker')"><span class="nav-left"><span class="nav-icon">EM</span><span>EMD Tracker</span></span></button>
+      <button class="nav-item" data-view="retention_tracker" onclick="switchView('retention_tracker')"><span class="nav-left"><span class="nav-icon">RT</span><span>Retention Money</span></span></button>
+
+      <div class="sidebar-section-label">AMC &amp; Data Tools</div>
+      <button class="nav-item" data-view="amc_tracker" onclick="switchView('amc_tracker')"><span class="nav-left"><span class="nav-icon">AM</span><span>AMC Tracker</span></span></button>
+      <button class="nav-item" data-view="sheet_bridge" onclick="switchView('sheet_bridge')"><span class="nav-left"><span class="nav-icon">GS</span><span>Drive Sync &amp; Script</span></span></button>
+
+      <div class="sidebar-footer-credit">
+        <div class="sidebar-credit-badge">AR</div>
+        <div>
+          <div class="sidebar-credit-sub">Developed by</div>
+          <div class="sidebar-credit-name">Abhishek Rai</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+      <div class="sync-status-strip">
+        <div><strong>Workflow:</strong> 1) Click <b>Load Sheet</b> before editing &bull; 2) Add/Edit Projects, AMC, SD, EMD &amp; Retention &bull; 3) Click <b>Sync</b> (Chunked JSON 1/2/3/4).</div>
+        <div id="lastActionTimestamp">Last Updated: 19.12.2026</div>
+      </div>
+
+      <section id="view-dashboard" class="app-view">
+        <div id="dashboardAlertPanel" class="alert-panel" style="display:none;">
+          <div class="alert-header">
+            <div class="alert-title">URGENT: PROJECT COMPLETION &amp; EXTENSION ALERTS</div>
+            <button class="btn btn-outline" onclick="switchView('alerts')">View All Alerts</button>
+          </div>
+          <div id="dashboardAlertList"></div>
+        </div>
+
+        <div class="block-heading">
+          <span>1. Actual Work in Hand &amp; Division / SR Breakdown</span>
+          <span style="font-size:11px; color:#0369a1; font-weight:700;">All Categories Sum to Our Share: <span id="hdrOurShareSum">₹0.00</span></span>
+        </div>
+
+        <div class="grid-work-top">
+          <div class="kpi-card executive-center">
+            <div class="kpi-title">ACTUAL WORK IN HAND</div>
+            <div class="jv-split-row">
+              <div class="jv-box"><div class="jv-label">Total Contract Value</div><div class="jv-num" id="kpiTotalContract">₹0.00</div></div>
+              <div class="jv-box"><div class="jv-label">Our Share</div><div class="jv-num" id="kpiOurShare">₹0.00</div></div>
+              <div class="jv-box"><div class="jv-label">JV Contractor</div><div class="jv-num" id="kpiJvShare">₹0.00</div></div>
+            </div>
+          </div>
+          <div class="kpi-card" style="text-align:center;"><div class="kpi-title">PWD Nashik Work in Hand (Deposit Fund)</div><div class="kpi-value" id="kpiPwdNashik">₹0.00</div><div class="kpi-sub">Deposit Fund &bull; Active Projects</div></div>
+          <div class="kpi-card" style="text-align:center;"><div class="kpi-title">PWD Mumbai/Thane Work in Hand (Deposit Fund)</div><div class="kpi-value" id="kpiPwdMumbai">₹0.00</div><div class="kpi-sub">Deposit Fund &bull; Active Projects</div></div>
+          <div class="kpi-card" style="text-align:center;"><div class="kpi-title">Private Work in Hand</div><div class="kpi-value" id="kpiPrivate">₹0.00</div><div class="kpi-sub">Private Projects &bull; Active</div></div>
+        </div>
+
+        <div class="grid-sub-4">
+          <div class="kpi-card" style="text-align:center;"><div class="kpi-title">Nashik Division AMC</div><div class="kpi-value" id="kpiAmcNashik">₹0.00</div><div class="kpi-sub">AMC Contracts &amp; Renewals</div></div>
+          <div class="kpi-card" style="text-align:center;"><div class="kpi-title">Thane Division AMC</div><div class="kpi-value" id="kpiAmcThane">₹0.00</div><div class="kpi-sub">AMC Contracts &amp; Renewals</div></div>
+          <div class="kpi-card" style="text-align:center;"><div class="kpi-title">Nashik SR (&lt;10L)</div><div class="kpi-value" id="kpiSrNashik">₹0.00</div><div class="kpi-sub">Below 10 Lakh Tenders &bull; Nashik</div></div>
+          <div class="kpi-card" style="text-align:center;"><div class="kpi-title">Thane SR (&lt;10L)</div><div class="kpi-value" id="kpiSrThane">₹0.00</div><div class="kpi-sub">Below 10 Lakh Tenders &bull; Thane</div></div>
+        </div>
+
+        <div class="block-heading"><span>2. Billing, Payment Received, Actual Receivable &amp; Balance Billing</span></div>
+        <div class="grid-billing-4">
+          <div class="kpi-card"><div class="kpi-title">Total Billing Done</div><div class="kpi-value" id="kpiBillingDone">₹0.00</div><div class="kpi-sub">RA Bills &amp; Invoices Raised</div></div>
+          <div class="kpi-card"><div class="kpi-title">Actual Received</div><div class="kpi-value" id="kpiReceived">₹0.00</div><div class="kpi-sub">Payment Credited / Released</div></div>
+          <div class="kpi-card"><div class="kpi-title">Actual Receivable (Billed Balance)</div><div class="kpi-value" id="kpiReceivable">₹0.00</div><div class="kpi-sub">Billed Amount Yet to Be Received</div></div>
+          <div class="kpi-card"><div class="kpi-title">Balance Billing (Unbilled Order)</div><div class="kpi-value" id="kpiBalanceBilling">₹0.00</div><div class="kpi-sub">Work Order / Share Remaining to Bill</div></div>
+        </div>
+
+        <div class="grid-charts-2">
+          <div class="kpi-card"><div class="kpi-title">Division-Wise Work in Hand</div><div id="chartDivisionBars" style="margin-top:8px;"></div></div>
+          <div class="kpi-card"><div class="kpi-title">Cashflow Progress (Billed vs Received vs EMD Refundable)</div><div id="chartCashflowBars" style="margin-top:8px;"></div></div>
+        </div>
+
+        <div class="block-heading">
+          <span>3. Live Project, TS &amp; Deposits Overview</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="exportDashboardCsv()">Export CSV</button>
+            <button class="btn btn-primary" onclick="openAddModal()">+ Add New Project / Estimate</button>
+          </div>
+        </div>
+
+        <div class="chip-bar" id="dashboardChips">
+          <button class="chip-btn active" data-filter="all" onclick="setDashboardFilter('all', this)">All Records</button>
+          <button class="chip-btn" data-filter="jv" onclick="setDashboardFilter('jv', this)">JV Share Projects</button>
+          <button class="chip-btn" data-filter="mb_pending" onclick="setDashboardFilter('mb_pending', this)">MB Pending</button>
+          <button class="chip-btn" data-filter="ts" onclick="setDashboardFilter('ts', this)">TS Balance</button>
+          <button class="chip-btn" data-filter="amc" onclick="setDashboardFilter('amc', this)">AMC Contracts</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Category / Division</th><th>Est / TS No</th><th>Name of Work</th><th>WO / Est Amt (₹)</th>
+                <th>Our Share (₹)</th><th>JV Share (₹)</th><th>Billing Done (₹)</th><th>Received (₹)</th>
+                <th>Receivable (₹)</th><th>Status / MB</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+<section id="view-alerts" class="app-view" style="display:none;">
+        <div class="block-heading"><span>Alerts, 30/10-Day Expiry &amp; Overdue EOT</span></div>
+        <div id="alertsViewContainer"></div>
+      </section>
+
+      <section id="view-completed_projects" class="app-view" style="display:none;">
+        <div class="block-heading"><span>Completed &amp; Settled Projects Archive (Excluded from Work in Hand)</span></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Category / Division</th><th>Est No</th><th>Name of Work</th><th>WO Amt (₹)</th>
+                <th>Our Share (₹)</th><th>Billing Done (₹)</th><th>Received (₹)</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="completedTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-projects" class="app-view" style="display:none;">
+        <div class="block-heading">
+          <span id="projectViewTitle">Projects</span>
+          <button class="btn btn-primary" onclick="openAddModal()">+ Add New Project / Estimate</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Est / TS No</th><th>Name of Work</th><th>WO / Est Amt (₹)</th><th>Our Share (₹)</th>
+                <th>JV Share (₹)</th><th>Billing Done (₹)</th><th>Received (₹)</th><th>Receivable (₹)</th>
+                <th>Status / TS Stage</th><th>MB No</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="projectViewTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-amc_tracker" class="app-view" style="display:none;">
+        <div class="block-heading">
+          <span>AMC Tracker (Nashik &amp; Thane — Annual Billing + Quarterly Cycle)</span>
+          <button class="btn btn-primary" onclick="openAddModal('AMC')">+ Add AMC Contract</button>
+        </div>
+        <div class="grid-sub-4">
+          <div class="kpi-card"><div class="kpi-title">Total AMC Value (GST)</div><div class="kpi-value" id="amcTotalVal">₹0.00</div></div>
+          <div class="kpi-card"><div class="kpi-title">AMC Billing Done</div><div class="kpi-value" id="amcBilledVal">₹0.00</div></div>
+          <div class="kpi-card"><div class="kpi-title">AMC Received</div><div class="kpi-value" id="amcRecVal">₹0.00</div></div>
+          <div class="kpi-card"><div class="kpi-title">AMC Receivable</div><div class="kpi-value" id="amcDueVal">₹0.00</div></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Division</th><th>Est No</th><th>Site / Name of Work</th><th>WO Date</th><th>Duration</th>
+                <th>Annual Bill Due (+1 Yr)</th><th>Q1–Q4 Service Dates</th><th>Q1–Q4 Done</th><th>MB No</th><th>Alert</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="amcTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-sd_tracker" class="app-view" style="display:none;">
+        <div class="block-heading">
+          <span>SD (Security Deposit) Tracker</span>
+          <button class="btn btn-primary" onclick="openSdModal()">+ Add SD Entry</button>
+        </div>
+        <div class="grid-sub-4">
+          <div class="kpi-card"><div class="kpi-title">Total SD Held</div><div class="kpi-value" id="sdTotalHeld">₹0.00</div></div>
+          <div class="kpi-card"><div class="kpi-title">SD Released</div><div class="kpi-value" id="sdTotalReleased">₹0.00</div></div>
+          <div class="kpi-card"><div class="kpi-title">Active SD Count</div><div class="kpi-value" id="sdActiveCount">0</div></div>
+          <div class="kpi-card"><div class="kpi-title">Expiring Soon</div><div class="kpi-value" id="sdExpiringCount">0</div></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Est No</th><th>Project / Name of Work</th><th>Bank Name</th><th>In Whose Name</th>
+                <th>SD Amount (₹)</th><th>Duration (Yrs)</th><th>From Date</th><th>To Date</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="sdTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-emd_tracker" class="app-view" style="display:none;">
+        <div class="block-heading">
+          <span>EMD Tracker (Refundable EMD Only in Total)</span>
+          <button class="btn btn-primary" onclick="openEmdModal()">+ Add EMD Entry</button>
+        </div>
+        <div class="grid-sub-4">
+          <div class="kpi-card"><div class="kpi-title">Total EMD Pending (Refundable Only)</div><div class="kpi-value" id="emdPendingTotal">₹0.00</div></div>
+          <div class="kpi-card"><div class="kpi-title">Total EMD Refunded</div><div class="kpi-value" id="emdRefundedTotal">₹0.00</div></div>
+          <div class="kpi-card"><div class="kpi-title">Tender Fee Paid (Excluded from Total)</div><div class="kpi-value" id="emdTenderFeeTotal">₹0.00</div></div>
+          <div class="kpi-card"><div class="kpi-title">Bank Fee Paid (Excluded from Total)</div><div class="kpi-value" id="emdBankFeeTotal">₹0.00</div></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Est No</th><th>Name of Work</th><th>EMD Value (₹)</th><th>Tender Fee (₹)</th>
+                <th>Bank Fee (₹)</th><th>Total Paid Out (₹)</th><th>Paid Date</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="emdTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-retention_tracker" class="app-view" style="display:none;">
+        <div class="block-heading">
+          <span>Retention Money Tracker</span>
+          <button class="btn btn-primary" onclick="openRetentionModal()">+ Add Retention Entry</button>
+        </div>
+        <div class="grid-sub-4">
+          <div class="kpi-card"><div class="kpi-title">Total Retention Held</div><div class="kpi-value" id="retHeldTotal">₹0.00</div></div>
+          <div class="kpi-card"><div class="kpi-title">Retention Released</div><div class="kpi-value" id="retReleasedTotal">₹0.00</div></div>
+          <div class="kpi-card"><div class="kpi-title">Balance Retention</div><div class="kpi-value" id="retBalanceTotal">₹0.00</div></div>
+          <div class="kpi-card"><div class="kpi-title">Records</div><div class="kpi-value" id="retCount">0</div></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Est No</th><th>Division / Project</th><th>Retention Held (₹)</th><th>Released (₹)</th>
+                <th>Balance (₹)</th><th>Release Due Date</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="retentionTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-sheet_bridge" class="app-view" style="display:none;">
+        <div class="block-heading"><span>Google Drive Sync &amp; Chunked Apps Script (SavlonData)</span></div>
+        <div class="kpi-card" style="margin-bottom:14px;">
+          <div class="kpi-title">Apps Script Web App URL (/exec)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+            <input type="text" id="gasUrlInput" style="flex:1; min-width:260px; padding:9px; border:1px solid #cbd5e1; border-radius:6px;" placeholder="https://script.google.com/macros/s/.../exec" />
+            <button class="btn btn-primary" onclick="saveGasUrl()">Save URL</button>
+            <button class="btn btn-load" onclick="loadSheetData()">Load Sheet</button>
+            <button class="btn btn-sync" onclick="syncSheetData()">Sync Now</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+            <button class="btn btn-outline" onclick="exportJsonBackup()">Download JSON Backup</button>
+            <label class="btn btn-outline" style="cursor:pointer;">
+              Restore JSON <input type="file" accept=".json" style="display:none;" onchange="importJsonBackup(event)" />
+            </label>
+            <button class="btn btn-outline" onclick="toggleGsCodeBox()">Show / Copy Chunked Code.gs</button>
+          </div>
+        </div>
+        <div id="gsCodeBox" class="kpi-card" style="display:none;">
+          <div class="kpi-title">Google Apps Script (Chunked 42,000-char storage)</div>
+          <textarea id="gsCodeTextarea" readonly style="width:100%; height:220px; font-family:Consolas,monospace; font-size:11.5px; padding:10px; border:1px solid #cbd5e1; border-radius:6px;">function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("SavlonData") || ss.insertSheet("SavlonData");
+  var lastRow = sh.getLastRow();
+  var joined = "";
+  if (lastRow >= 1) {
+    var vals = sh.getRange(1, 1, lastRow, 1).getValues();
+    for (var i = 0; i &lt; vals.length; i++) joined += String(vals[i][0] || "");
+  }
+  return ContentService.createTextOutput(joined || '{"projects":[],"sd":[],"emd":[],"retention":[]}').setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  var raw = (e &amp;&amp; e.postData &amp;&amp; e.postData.contents) ? e.postData.contents : "{}";
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("SavlonData") || ss.insertSheet("SavlonData");
+  var chunkSize = 42000, chunks = [];
+  for (var i = 0; i &lt; raw.length; i += chunkSize) chunks.push([raw.slice(i, i + chunkSize)]);
+  if (!chunks.length) chunks.push(["{}"]);
+  sh.clearContents();
+  sh.getRange(1, 1, chunks.length, 1).setValues(chunks);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, chunks: chunks.length })).setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+        </div>
+      </section>
+    </main>
+  </div>
+<!-- Project Modal -->
+  <div id="projectModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="projectModalTitle">Add New Project / Estimate</h3>
+        <button class="modal-close" onclick="closeModal('projectModal')">&times;</button>
+      </div>
+      <form id="entryForm" onsubmit="saveEntryFromModal(event)">
+        <input type="hidden" id="editRecordId" />
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Category</label>
+              <select id="fCategory">
+                <option value="PWD Nashik">PWD Nashik (Deposit)</option>
+                <option value="PWD Mumbai">PWD Mumbai/Thane (Deposit)</option>
+                <option value="Private">Private</option>
+                <option value="Below 10L Nashik">Below 10L - Nashik SR</option>
+                <option value="Below 10L Thane">Below 10L - Thane SR</option>
+                <option value="TS Nashik">Nashik TS Balance</option>
+                <option value="TS Mumbai/Thane">Mumbai/Thane TS Balance</option>
+                <option value="AMC">AMC Contract</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Division</label>
+              <select id="fDivision">
+                <option value="Nashik">Nashik</option>
+                <option value="Thane">Thane</option>
+                <option value="Mumbai">Mumbai</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Est / TS No.</label>
+              <input type="text" id="fEstNo" placeholder="e.g. 0909 / 0874" />
+            </div>
+            <div class="form-field">
+              <label>Work Status</label>
+              <select id="fWorkStatus">
+                <option value="Work In Progress">Work In Progress</option>
+                <option value="Completed">Completed</option>
+                <option value="Partly Completed">Partly Completed</option>
+                <option value="Work Balance">Work Balance</option>
+                <option value="Completed & Settled">Completed &amp; Settled</option>
+              </select>
+            </div>
+            <div class="form-field full">
+              <label>Name of Work / Description</label>
+              <textarea id="fWorkName" rows="2" required placeholder="Enter full name of work..."></textarea>
+            </div>
+            <div class="form-field">
+              <label>Work Order / Est Amount with GST (₹)</label>
+              <input type="number" step="0.01" id="fWoAmtGst" value="0" oninput="syncModalShareCalc()" />
+            </div>
+            <div class="form-field">
+              <label>JV Partner Share (₹)</label>
+              <input type="number" step="0.01" id="fJvShare" value="0" oninput="syncModalShareCalc()" />
+            </div>
+            <div class="form-field">
+              <label>Our Share (₹)</label>
+              <input type="number" step="0.01" id="fOurShare" value="0" />
+            </div>
+            <div class="form-field">
+              <label>Total Billing Done (₹)</label>
+              <input type="number" step="0.01" id="fBillingDone" value="0" />
+            </div>
+            <div class="form-field">
+              <label>Actual Payment Received (₹)</label>
+              <input type="number" step="0.01" id="fReceived" value="0" />
+            </div>
+            <div class="form-field">
+              <label>MB No / Bill Book Status</label>
+              <input type="text" id="fMbNo" placeholder="e.g. MB-42 / Pending" />
+            </div>
+            <div class="form-field">
+              <label>WO Date (for AMC / Aging)</label>
+              <input type="date" id="fWoDate" />
+            </div>
+            <div class="form-field">
+              <label>AMC Duration (Years)</label>
+              <input type="number" step="1" id="fAmcYears" value="1" />
+            </div>
+            <div class="form-field full" style="display:flex; gap:18px; flex-wrap:wrap; background:#f8fafc; padding:10px 12px; border:1px solid #cbd5e1; border-radius:6px;">
+              <label style="display:flex; align-items:center; gap:7px; margin:0; cursor:pointer; font-weight:700; color:#0f172a;">
+                <input type="checkbox" id="fProjCompleted" style="width:16px; height:16px;" />
+                Project Completed
+              </label>
+              <label style="display:flex; align-items:center; gap:7px; margin:0; cursor:pointer; font-weight:700; color:#15803d;">
+                <input type="checkbox" id="fBillCompleted" style="width:16px; height:16px;" />
+                Billing Completed / Settled
+              </label>
+            </div>
+            <div class="form-field full">
+              <label>TS Status / Remarks</label>
+              <input type="text" id="fRemarks" placeholder="Work Order / Tendering / Technical Sanction" />
+            </div>
+          </div>
+
+          <!-- Clause 38 Amendment Section -->
+          <div style="margin-top:14px; padding-top:12px; border-top:1.5px dashed #94a3b8;">
+            <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:8px;">Clause 38 / Work Order Amendments (Auto-Adds to WO Amount)</div>
+            <div class="form-grid" style="margin-bottom:8px;">
+              <div class="form-field"><label>Amendment Ref</label><input type="text" id="amdRef" placeholder="A-1" /></div>
+              <div class="form-field"><label>Amendment Date</label><input type="date" id="amdDate" /></div>
+              <div class="form-field"><label>Add / Deduct Value (₹)</label><input type="number" step="0.01" id="amdAmount" value="0" /></div>
+              <div class="form-field"><label>Remarks</label><input type="text" id="amdRemarks" placeholder="Scope increase / BOQ revision" /></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <span id="amdSummaryText" style="font-size:11.5px; color:#0369a1; font-weight:700;">Base WO: ₹0.00 | Amendments: ₹0.00</span>
+              <button type="button" class="btn btn-outline" onclick="addClause38Amendment()">+ Add Amendment</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Ref</th><th>Date</th><th>Value (₹)</th><th>Remarks</th><th>Action</th></tr></thead>
+                <tbody id="amdTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Completion Date & EOT Section -->
+          <div style="margin-top:14px; padding-top:12px; border-top:1.5px dashed #0284c7;">
+            <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:8px;">Work Completion Date &amp; Time Extension (EOT)</div>
+            <div class="form-grid" style="margin-bottom:8px;">
+              <div class="form-field"><label>Target Completion Date (Original)</label><input type="date" id="fTargetEndDate" /></div>
+              <div class="form-field"><label>Current Active End Date (After Ext)</label><input type="date" id="fActiveEndDate" readonly style="background:#f1f5f9; font-weight:700;" /></div>
+              <div class="form-field"><label>Extension Ref</label><input type="text" id="eotRef" placeholder="EOT-1" /></div>
+              <div class="form-field"><label>New Extended Completion Date</label><input type="date" id="eotNewDate" /></div>
+              <div class="form-field full"><label>Extension Remarks / Approval Ref</label><input type="text" id="eotRemarks" placeholder="Letter No / Reason for Extension" /></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <span id="eotSummaryText" style="font-size:11.5px; color:#0369a1; font-weight:700;">Set Target Completion Date or add EOT below.</span>
+              <button type="button" class="btn btn-outline" onclick="addProjectExtension()">+ Add Extension</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Ref</th><th>Extended Until</th><th>Remarks</th><th>Action</th></tr></thead>
+                <tbody id="eotTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('projectModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SD Modal -->
+  <div id="sdModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header"><h3>Add / Edit SD (Security Deposit)</h3><button class="modal-close" onclick="closeModal('sdModal')">&times;</button></div>
+      <form id="sdForm" onsubmit="saveSdFromModal(event)">
+        <input type="hidden" id="editSdId" />
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-field"><label>Estimate No.</label><input type="text" id="sdEstNo" required /></div>
+            <div class="form-field"><label>Bank Name</label><input type="text" id="sdBankName" required /></div>
+            <div class="form-field full"><label>Project / Name of Work</label><input type="text" id="sdWorkName" required /></div>
+            <div class="form-field"><label>In Whose Name</label><input type="text" id="sdHolderName" /></div>
+            <div class="form-field"><label>SD Amount (₹)</label><input type="number" step="0.01" id="sdAmount" value="0" required /></div>
+            <div class="form-field"><label>Duration (Years)</label><input type="number" step="0.5" id="sdYears" value="1" /></div>
+            <div class="form-field"><label>Status</label><select id="sdStatus"><option value="Held">Held</option><option value="Released">Released</option></select></div>
+            <div class="form-field"><label>From Date</label><input type="date" id="sdFromDate" /></div>
+            <div class="form-field"><label>To Date</label><input type="date" id="sdToDate" /></div>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('sdModal')">Cancel</button><button type="submit" class="btn btn-primary">Save SD</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EMD Modal -->
+  <div id="emdModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header"><h3>Add / Edit EMD Entry</h3><button class="modal-close" onclick="closeModal('emdModal')">&times;</button></div>
+      <form id="emdForm" onsubmit="saveEmdFromModal(event)">
+        <input type="hidden" id="editEmdId" />
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-field"><label>Estimate No.</label><input type="text" id="emdEstNo" required /></div>
+            <div class="form-field"><label>Paid Date</label><input type="date" id="emdPaidDate" /></div>
+            <div class="form-field full"><label>Name of Work</label><input type="text" id="emdWorkName" required /></div>
+            <div class="form-field"><label>EMD Value (₹) — Refundable Only</label><input type="number" step="0.01" id="emdValue" value="0" required /></div>
+            <div class="form-field"><label>Tender Fee (₹)</label><input type="number" step="0.01" id="emdTenderFee" value="0" /></div>
+            <div class="form-field"><label>Bank Fee (₹)</label><input type="number" step="0.01" id="emdBankFee" value="0" /></div>
+            <div class="form-field"><label>Status</label><select id="emdStatus"><option value="Pending">Pending</option><option value="Refunded">Refunded</option></select></div>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('emdModal')">Cancel</button><button type="submit" class="btn btn-primary">Save EMD</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Retention Modal -->
+  <div id="retentionModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header"><h3>Add / Edit Retention Money</h3><button class="modal-close" onclick="closeModal('retentionModal')">&times;</button></div>
+      <form id="retentionForm" onsubmit="saveRetentionFromModal(event)">
+        <input type="hidden" id="editRetId" />
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-field"><label>Estimate No.</label><input type="text" id="retEstNo" required /></div>
+            <div class="form-field"><label>Release Due Date</label><input type="date" id="retDueDate" /></div>
+            <div class="form-field full"><label>Division / Project Name</label><input type="text" id="retProjectName" required /></div>
+            <div class="form-field"><label>Retention Held (₹)</label><input type="number" step="0.01" id="retHeld" value="0" required /></div>
+            <div class="form-field"><label>Retention Released (₹)</label><input type="number" step="0.01" id="retReleased" value="0" /></div>
+            <div class="form-field"><label>Status</label><select id="retStatus"><option value="Held">Held</option><option value="Partly Released">Partly Released</option><option value="Released">Released</option></select></div>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('retentionModal')">Cancel</button><button type="submit" class="btn btn-primary">Save Retention</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- RA Bills Modal -->
+  <div id="raBillsModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:820px;">
+      <div class="modal-header"><h3 id="raModalTitle">RA Bills History (RA-1 .. Final)</h3><button class="modal-close" onclick="closeModal('raBillsModal')">&times;</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="raProjectId" />
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="form-field"><label>Bill Stage</label><select id="raStage"><option value="RA-1">RA-1</option><option value="RA-2">RA-2</option><option value="RA-3">RA-3</option><option value="RA-4">RA-4</option><option value="RA-5">RA-5</option><option value="Final">Final Bill</option></select></div>
+          <div class="form-field"><label>MB No. / Bill Ref</label><input type="text" id="raMbNo" /></div>
+          <div class="form-field"><label>Bill Date</label><input type="date" id="raDate" /></div>
+          <div class="form-field"><label>Bill Amount (₹)</label><input type="number" step="0.01" id="raAmount" value="0" /></div>
+          <div class="form-field"><label>Received Against Bill (₹)</label><input type="number" step="0.01" id="raReceived" value="0" /></div>
+          <div class="form-field"><label>Remarks</label><input type="text" id="raRemarks" /></div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; margin-bottom:12px;"><button type="button" class="btn btn-primary" onclick="addRaBillRow()">+ Add RA Bill Entry</button></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Stage</th><th>MB No.</th><th>Date</th><th>Bill Amt (₹)</th><th>Received (₹)</th><th>Remarks</th><th>Action</th></tr></thead>
+            <tbody id="raBillsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('raBillsModal')">Close</button></div>
+    </div>
+  </div>
+<script>
+  const STORAGE_KEY = "savlon_project_amc_tracker_v2";
+  const GAS_URL_KEY = "savlon_gas_web_app_url_v2";
+  const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbx5HwipEEz0InCEXxWGouo7i1DH51JPfrAkj_3GqeZCKIOFwqlZqREQ89_A7uRPiMGc/exec";
+
+  let currentView = "dashboard";
+  let dashboardFilter = "all";
+  let lastSyncedAt = "";
+
+  const INITIAL_STATE = {
+    schemaVersion: 2,
+    projects: [],
+    sd: [],
+    emd: [],
+    retention: []
+  };
+
+  let appData = loadLocalData();
+
+  function normKey(v) {
+    return String(v || "").trim().toLowerCase().replace(/[\s-]+/g, "");
+  }
+
+  function normDate(v) {
+    const m = String(v || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
+  }
+
+  function getLatestEotDate(proj) {
+    const exts = Array.isArray(proj && proj.extensions) ? proj.extensions : [];
+    let best = "";
+    for (const e of exts) {
+      const cand = normDate(e && (e.newDate || e.date || e.endDate));
+      if (cand && cand > best) best = cand;
+    }
+    return best || normDate(proj && (proj.activeEndDate || proj.targetEndDate));
+  }
+
+  function normalizeProject(p) {
+    if (!p || typeof p !== "object") return p;
+    p.extensions = Array.isArray(p.extensions) ? p.extensions : [];
+    p.amendments = Array.isArray(p.amendments) ? p.amendments : [];
+    p.raBills = Array.isArray(p.raBills) ? p.raBills : [];
+    p.targetEndDate = normDate(p.targetEndDate);
+    p.activeEndDate = getLatestEotDate(p);
+    p.projectCompleted = !!p.projectCompleted;
+    p.billingCompleted = !!p.billingCompleted;
+    return p;
+  }
+
+  function dedupById(arr) {
+    const seen = new Set();
+    return (arr || []).filter(x => {
+      const k = x && x.id ? String(x.id) : JSON.stringify(x);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  function loadLocalData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(INITIAL_STATE);
+      const parsed = JSON.parse(raw);
+      return {
+        schemaVersion: 2,
+        projects: dedupById(parsed.projects).map(normalizeProject),
+        sd: dedupById(parsed.sd),
+        emd: dedupById(parsed.emd),
+        retention: dedupById(parsed.retention)
+      };
+    } catch {
+      return structuredClone(INITIAL_STATE);
+    }
+  }
+
+  function persistLocalData() {
+    appData.projects = (appData.projects || []).map(normalizeProject);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  }
+
+  function fmtINR(num) {
+    const n = Number(num || 0);
+    return "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function setConnectionStatus(connected, labelText) {
+    const dot = document.getElementById("syncDot");
+    const lbl = document.getElementById("headerReadyLabel");
+    if (!dot || !lbl) return;
+    dot.className = "status-dot " + (connected ? "connected" : "disconnected");
+    lbl.textContent = labelText || "Ready";
+    lbl.style.color = connected ? "#86efac" : "#fecaca";
+  }
+
+  function showFlash(type, message) {
+    const banner = document.getElementById("flashStatusBanner");
+    if (!banner) return;
+    banner.style.background = type === "ok" ? "#15803d" : "#b91c1c";
+    banner.style.color = "#ffffff";
+    banner.style.display = "block";
+    banner.textContent = message;
+    clearTimeout(window.__flashTimer);
+    window.__flashTimer = setTimeout(() => { banner.style.display = "none"; }, 3600);
+  }
+
+  function getGasUrl() {
+    return (localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL || "").trim();
+  }
+
+  function saveGasUrl() {
+    const val = (document.getElementById("gasUrlInput").value || "").trim();
+    localStorage.setItem(GAS_URL_KEY, val);
+    showFlash("ok", "Apps Script URL saved.");
+  }
+
+  async function loadSheetData() {
+    const url = getGasUrl();
+    if (!url) {
+      setConnectionStatus(false, "Ready");
+      showFlash("err", "Load Failed — Apps Script URL missing.");
+      return;
+    }
+    const t0 = performance.now();
+    try {
+      const res = await fetch(url, { method: "GET", cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const payload = await res.json();
+      if (!payload || !Array.isArray(payload.projects)) throw new Error("Invalid JSON payload");
+
+      appData = {
+        schemaVersion: 2,
+        projects: dedupById(payload.projects).map(normalizeProject),
+        sd: dedupById(payload.sd),
+        emd: dedupById(payload.emd),
+        retention: dedupById(payload.retention)
+      };
+      persistLocalData();
+      lastSyncedAt = new Date().toLocaleTimeString("en-IN");
+      document.getElementById("headerSyncTime").textContent = "• Loaded " + lastSyncedAt;
+      setConnectionStatus(true, "Connected");
+      if (typeof renderActiveView === "function") renderActiveView();
+      showFlash("ok", `Load Complete (${((performance.now() - t0) / 1000).toFixed(2)}s)`);
+    } catch (err) {
+      setConnectionStatus(false, "Ready");
+      showFlash("err", "Load Failed — " + err.message);
+    }
+  }
+
+  async function syncSheetData() {
+    const url = getGasUrl();
+    if (!url) {
+      showFlash("err", "Sync Failed — Apps Script URL missing.");
+      return;
+    }
+    const t0 = performance.now();
+    try {
+      persistLocalData();
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(appData)
+      });
+      lastSyncedAt = new Date().toLocaleTimeString("en-IN");
+      document.getElementById("headerSyncTime").textContent = "• Synced " + lastSyncedAt;
+      setConnectionStatus(true, "Connected");
+      showFlash("ok", `Sync Complete (${((performance.now() - t0) / 1000).toFixed(2)}s)`);
+    } catch (err) {
+      showFlash("err", "Sync Failed — " + err.message);
+    }
+  }
+
+  function exportJsonBackup() {
+    const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Savlon_Tracker_Backup.json";
+    a.click();
+  }
+
+  function importJsonBackup(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!Array.isArray(parsed.projects)) throw new Error("Missing projects array");
+        appData = {
+          schemaVersion: 2,
+          projects: dedupById(parsed.projects).map(normalizeProject),
+          sd: dedupById(parsed.sd),
+          emd: dedupById(parsed.emd),
+          retention: dedupById(parsed.retention)
+        };
+        persistLocalData();
+        if (typeof renderActiveView === "function") renderActiveView();
+        showFlash("ok", "JSON Backup Restored.");
+      } catch (e) {
+        showFlash("err", "Invalid JSON: " + e.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function toggleGsCodeBox() {
+    const box = document.getElementById("gsCodeBox");
+    box.style.display = box.style.display === "none" ? "block" : "none";
+  }
+
+  function exportDashboardCsv() {
+    const rows = [["Category", "Division", "Est No", "Name of Work", "WO Amt", "Our Share", "JV Share", "Billing Done", "Received", "Status", "MB No", "Active End Date"]];
+    appData.projects.forEach(p => {
+      rows.push([
+        p.category, p.division, p.estNo,
+        `"${String(p.workName || "").replace(/"/g, '""')}"`,
+        p.woAmtGst, p.ourShare, p.jvShare, p.billingDone, p.received,
+        p.workStatus, p.mbNo, getLatestEotDate(p)
+      ]);
+    });
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Savlon_Projects_Overview.csv";
+    a.click();
+  }
+
+  function findDupProject(category, estNo, editId) {
+    const targetEst = normKey(estNo);
+    if (!targetEst) return null;
+    return (appData.projects || []).find(p =>
+      p.id !== editId && p.category === category && normKey(p.estNo) === targetEst
+    ) || null;
+  }
+
+  function findDupByKey(list, item, editId, keys) {
+    const sig = keys.map(k => normKey(item[k])).join("|");
+    if (!sig.replace(/\|/g, "")) return null;
+    return (list || []).find(x =>
+      x.id !== editId && keys.map(k => normKey(x[k])).join("|") === sig
+    ) || null;
+  }
+</script>
+<script>
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove("open");
+  }
+
+  function syncModalShareCalc() {
+    const total = Number(document.getElementById("fWoAmtGst").value || 0);
+    const jv = Number(document.getElementById("fJvShare").value || 0);
+    document.getElementById("fOurShare").value = Math.max(0, total - jv).toFixed(2);
+  }
+
+  function isArchived(p) {
+    return !!(p && p.projectCompleted && p.billingCompleted);
+  }
+
+  function recalcFromAmendments(proj) {
+    const list = Array.isArray(proj.amendments) ? proj.amendments : [];
+    const baseWo = proj.baseWoAmtGst !== undefined ? Number(proj.baseWoAmtGst) : Number(proj.woAmtGst || 0);
+    if (proj.baseWoAmtGst === undefined) proj.baseWoAmtGst = baseWo;
+    const amdSum = list.reduce((s, a) => s + Number(a.amount || 0), 0);
+    proj.woAmtGst = Math.max(0, baseWo + amdSum);
+    proj.ourShare = Math.max(0, proj.woAmtGst - Number(proj.jvShare || 0));
+  }
+
+  function renderAmendmentsTable(proj) {
+    const tbody = document.getElementById("amdTableBody");
+    const sumEl = document.getElementById("amdSummaryText");
+    if (!tbody) return;
+    if (!proj) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#64748b;">Save project first, then Edit to add Clause 38 amendments.</td></tr>`;
+      if (sumEl) sumEl.textContent = "Base WO: ₹0.00 | Amendments: ₹0.00";
+      return;
+    }
+    proj.amendments = Array.isArray(proj.amendments) ? proj.amendments : [];
+    const baseWo = proj.baseWoAmtGst !== undefined ? Number(proj.baseWoAmtGst) : Number(proj.woAmtGst || 0);
+    const amdSum = proj.amendments.reduce((s, a) => s + Number(a.amount || 0), 0);
+    if (sumEl) sumEl.textContent = `Base WO: ${fmtINR(baseWo)} | Amendments Total: ${fmtINR(amdSum)} | Updated WO: ${fmtINR(baseWo + amdSum)}`;
+    tbody.innerHTML = proj.amendments.length
+      ? proj.amendments.map((a, idx) => `<tr><td><b>${a.ref || "Cl.38"}</b></td><td>${a.date || "-"}</td><td>${fmtINR(a.amount)}</td><td>${a.remarks || "-"}</td><td><button type="button" class="btn btn-outline" style="color:#b91c1c;" onclick="deleteClause38Amendment('${proj.id}',${idx})">Del</button></td></tr>`).join("")
+      : `<tr><td colspan="5" style="text-align:center;color:#64748b;">No amendments added yet.</td></tr>`;
+  }
+
+  function addClause38Amendment() {
+    const id = document.getElementById("editRecordId")?.value || "";
+    if (!id) return showFlash("err", "Save the project first, then Edit to add Clause 38 amendments.");
+    const proj = appData.projects.find(p => p.id === id);
+    if (!proj) return;
+    const amt = Number(document.getElementById("amdAmount")?.value || 0);
+    if (!amt) return showFlash("err", "Enter non-zero amendment amount.");
+    proj.amendments = Array.isArray(proj.amendments) ? proj.amendments : [];
+    if (proj.baseWoAmtGst === undefined) proj.baseWoAmtGst = Number(proj.woAmtGst || 0);
+    proj.amendments.push({
+      ref: (document.getElementById("amdRef")?.value || "Clause 38").trim(),
+      date: document.getElementById("amdDate")?.value || "",
+      amount: amt,
+      remarks: (document.getElementById("amdRemarks")?.value || "").trim()
+    });
+    recalcFromAmendments(proj);
+    persistLocalData();
+    document.getElementById("fWoAmtGst").value = proj.woAmtGst.toFixed(2);
+    document.getElementById("fOurShare").value = proj.ourShare.toFixed(2);
+    document.getElementById("amdRef").value = "";
+    document.getElementById("amdAmount").value = "0";
+    document.getElementById("amdRemarks").value = "";
+    renderAmendmentsTable(proj);
+    renderActiveView();
+    showFlash("ok", "Clause 38 amendment added & WO value updated.");
+  }
+
+  function deleteClause38Amendment(projId, idx) {
+    const proj = appData.projects.find(p => p.id === projId);
+    if (!proj || !Array.isArray(proj.amendments)) return;
+    proj.amendments.splice(idx, 1);
+    recalcFromAmendments(proj);
+    persistLocalData();
+    if (document.getElementById("editRecordId")?.value === projId) {
+      document.getElementById("fWoAmtGst").value = proj.woAmtGst.toFixed(2);
+      document.getElementById("fOurShare").value = proj.ourShare.toFixed(2);
+      renderAmendmentsTable(proj);
+    }
+    renderActiveView();
+  }
+
+  function renderEotTable(proj) {
+    const tbody = document.getElementById("eotTableBody");
+    const sumEl = document.getElementById("eotSummaryText");
+    const activeInput = document.getElementById("fActiveEndDate");
+    if (!tbody) return;
+    if (!proj) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#64748b;">Save project first, then Edit to add Time Extensions.</td></tr>`;
+      if (activeInput) activeInput.value = "";
+      return;
+    }
+    normalizeProject(proj);
+    if (activeInput) activeInput.value = proj.activeEndDate || "";
+    if (sumEl) sumEl.textContent = `Original End: ${proj.targetEndDate || "Not Set"} | Extensions: ${proj.extensions.length} | Active End Date: ${proj.activeEndDate || "Not Set"}`;
+    tbody.innerHTML = proj.extensions.length
+      ? proj.extensions.map((x, idx) => `<tr><td><b>${x.ref || "EOT"}</b></td><td>${x.newDate || "-"}</td><td>${x.remarks || "-"}</td><td><button type="button" class="btn btn-outline" style="color:#b91c1c;" onclick="deleteProjectExtension('${proj.id}',${idx})">Del</button></td></tr>`).join("")
+      : `<tr><td colspan="4" style="text-align:center;color:#64748b;">No extensions recorded yet.</td></tr>`;
+  }
+
+  function addProjectExtension() {
+    const id = document.getElementById("editRecordId")?.value || "";
+    if (!id) return showFlash("err", "Save the project first, then Edit to add an Extension.");
+    const proj = appData.projects.find(p => p.id === id);
+    if (!proj) return;
+    const newDate = normDate(document.getElementById("eotNewDate")?.value || "");
+    if (!newDate) return showFlash("err", "Please select the New Extended Completion Date.");
+    proj.targetEndDate = normDate(document.getElementById("fTargetEndDate")?.value || proj.targetEndDate);
+    proj.extensions = Array.isArray(proj.extensions) ? proj.extensions : [];
+    proj.extensions.push({
+      ref: (document.getElementById("eotRef")?.value || ("EOT-" + (proj.extensions.length + 1))).trim(),
+      newDate,
+      remarks: (document.getElementById("eotRemarks")?.value || "").trim()
+    });
+    proj.activeEndDate = getLatestEotDate(proj);
+    persistLocalData();
+    document.getElementById("eotRef").value = "";
+    document.getElementById("eotNewDate").value = "";
+    document.getElementById("eotRemarks").value = "";
+    renderEotTable(proj);
+    renderActiveView();
+    showFlash("ok", `Extension added! New active date: ${proj.activeEndDate}`);
+  }
+
+  function deleteProjectExtension(projId, idx) {
+    const proj = appData.projects.find(p => p.id === projId);
+    if (!proj || !Array.isArray(proj.extensions)) return;
+    proj.extensions.splice(idx, 1);
+    proj.activeEndDate = getLatestEotDate(proj);
+    persistLocalData();
+    if (document.getElementById("editRecordId")?.value === projId) renderEotTable(proj);
+    renderActiveView();
+  }
+
+  function openAddModal(presetCategory) {
+    document.getElementById("editRecordId").value = "";
+    document.getElementById("projectModalTitle").textContent = "Add New Project / Estimate";
+    document.getElementById("entryForm").reset();
+    if (presetCategory) document.getElementById("fCategory").value = presetCategory;
+    document.getElementById("fProjCompleted").checked = false;
+    document.getElementById("fBillCompleted").checked = false;
+    document.getElementById("fTargetEndDate").value = "";
+    renderAmendmentsTable(null);
+    renderEotTable(null);
+    document.getElementById("projectModal").classList.add("open");
+  }
+
+  function openEditModal(id) {
+    const rec = appData.projects.find(p => p.id === id);
+    if (!rec) return;
+    normalizeProject(rec);
+    document.getElementById("editRecordId").value = rec.id;
+    document.getElementById("projectModalTitle").textContent = "Edit Project / Estimate";
+    document.getElementById("fCategory").value = rec.category || "PWD Nashik";
+    document.getElementById("fDivision").value = rec.division || "Nashik";
+    document.getElementById("fEstNo").value = rec.estNo || "";
+    document.getElementById("fWorkStatus").value = rec.workStatus || "Work In Progress";
+    document.getElementById("fWorkName").value = rec.workName || "";
+    document.getElementById("fWoAmtGst").value = rec.woAmtGst || 0;
+    document.getElementById("fJvShare").value = rec.jvShare || 0;
+    document.getElementById("fOurShare").value = rec.ourShare !== undefined ? rec.ourShare : (rec.woAmtGst || 0);
+    document.getElementById("fBillingDone").value = rec.billingDone || 0;
+    document.getElementById("fReceived").value = rec.received || 0;
+    document.getElementById("fMbNo").value = rec.mbNo || "";
+    document.getElementById("fWoDate").value = rec.woDate || "";
+    document.getElementById("fAmcYears").value = rec.amcYears || 1;
+    document.getElementById("fProjCompleted").checked = !!rec.projectCompleted;
+    document.getElementById("fBillCompleted").checked = !!rec.billingCompleted;
+    document.getElementById("fRemarks").value = rec.remarks || "";
+    document.getElementById("fTargetEndDate").value = rec.targetEndDate || "";
+    renderAmendmentsTable(rec);
+    renderEotTable(rec);
+    document.getElementById("projectModal").classList.add("open");
+  }
+
+  function saveEntryFromModal(e) {
+    e.preventDefault();
+    const editId = document.getElementById("editRecordId").value || "";
+    const existing = editId ? appData.projects.find(p => p.id === editId) : null;
+    const category = document.getElementById("fCategory").value;
+    const estNo = document.getElementById("fEstNo").value.trim();
+
+    const dup = findDupProject(category, estNo, editId);
+    if (dup && !confirm(`Duplicate Warning: Est/TS No "${estNo}" already exists in "${dup.category}". Save anyway?`)) {
+      return showFlash("err", "Duplicate entry cancelled.");
+    }
+
+    const woAmtGst = Number(document.getElementById("fWoAmtGst").value || 0);
+    const jvShare = Number(document.getElementById("fJvShare").value || 0);
+    const ourShare = Number(document.getElementById("fOurShare").value || Math.max(0, woAmtGst - jvShare));
+    const pDone = document.getElementById("fProjCompleted").checked;
+    const bDone = document.getElementById("fBillCompleted").checked;
+    const targetEnd = normDate(document.getElementById("fTargetEndDate").value);
+
+    const extensions = existing && Array.isArray(existing.extensions) ? [...existing.extensions] : [];
+    const pendingEotDate = normDate(document.getElementById("eotNewDate").value);
+    if (pendingEotDate) {
+      extensions.push({
+        ref: (document.getElementById("eotRef").value || ("EOT-" + (extensions.length + 1))).trim(),
+        newDate: pendingEotDate,
+        remarks: (document.getElementById("eotRemarks").value || "").trim()
+      });
+    }
+
+    const entry = {
+      ...(existing || {}),
+      id: editId || ("p-" + Date.now()),
+      category,
+      division: document.getElementById("fDivision").value,
+      estNo,
+      workStatus: (pDone && bDone) ? "Completed & Settled" : document.getElementById("fWorkStatus").value,
+      workName: document.getElementById("fWorkName").value.trim(),
+      woAmtGst,
+      jvShare,
+      ourShare,
+      billingDone: Number(document.getElementById("fBillingDone").value || 0),
+      received: Number(document.getElementById("fReceived").value || 0),
+      mbNo: document.getElementById("fMbNo").value.trim(),
+      woDate: document.getElementById("fWoDate").value,
+      amcYears: Number(document.getElementById("fAmcYears").value || 1),
+      projectCompleted: pDone,
+      billingCompleted: bDone,
+      remarks: document.getElementById("fRemarks").value.trim(),
+      targetEndDate: targetEnd || (existing ? existing.targetEndDate : ""),
+      extensions,
+      amendments: existing && Array.isArray(existing.amendments) ? existing.amendments : [],
+      raBills: existing && Array.isArray(existing.raBills) ? existing.raBills : []
+    };
+    normalizeProject(entry);
+
+    if (editId) {
+      const idx = appData.projects.findIndex(p => p.id === editId);
+      if (idx >= 0) appData.projects[idx] = entry;
+    } else {
+      appData.projects.unshift(entry);
+    }
+
+    persistLocalData();
+    closeModal("projectModal");
+    renderActiveView();
+    showFlash("ok", "Project saved locally. Click Sync to update Google Sheet.");
+  }
+
+  function deleteProject(id) {
+    if (!confirm("Delete this record?")) return;
+    appData.projects = appData.projects.filter(p => p.id !== id);
+    persistLocalData();
+    renderActiveView();
+  }
+
+  // SD / EMD / Retention CRUD
+  function openSdModal(id) {
+    document.getElementById("sdForm").reset();
+    document.getElementById("editSdId").value = "";
+    if (id) {
+      const s = appData.sd.find(x => x.id === id);
+      if (s) Object.entries({ editSdId: s.id, sdEstNo: s.estNo, sdBankName: s.bankName, sdWorkName: s.workName, sdHolderName: s.holderName, sdAmount: s.amount || 0, sdYears: s.years || 1, sdStatus: s.status || "Held", sdFromDate: s.fromDate, sdToDate: s.toDate }).forEach(([k, v]) => { document.getElementById(k).value = v || ""; });
+    }
+    document.getElementById("sdModal").classList.add("open");
+  }
+  function saveSdFromModal(e) {
+    e.preventDefault();
+    const id = document.getElementById("editSdId").value;
+    const item = { id: id || ("sd-" + Date.now()), estNo: document.getElementById("sdEstNo").value.trim(), bankName: document.getElementById("sdBankName").value.trim(), workName: document.getElementById("sdWorkName").value.trim(), holderName: document.getElementById("sdHolderName").value.trim(), amount: Number(document.getElementById("sdAmount").value || 0), years: Number(document.getElementById("sdYears").value || 1), status: document.getElementById("sdStatus").value, fromDate: document.getElementById("sdFromDate").value, toDate: document.getElementById("sdToDate").value };
+    if (findDupByKey(appData.sd, item, id, ["estNo", "bankName"]) && !confirm("Duplicate SD Warning. Save anyway?")) return;
+    if (id) appData.sd[appData.sd.findIndex(x => x.id === id)] = item; else appData.sd.unshift(item);
+    persistLocalData(); closeModal("sdModal"); renderActiveView();
+  }
+  function deleteSd(id) { if (!confirm("Delete this SD record?")) return; appData.sd = appData.sd.filter(x => x.id !== id); persistLocalData(); renderActiveView(); }
+
+  function openEmdModal(id) {
+    document.getElementById("emdForm").reset();
+    document.getElementById("editEmdId").value = "";
+    if (id) {
+      const m = appData.emd.find(x => x.id === id);
+      if (m) Object.entries({ editEmdId: m.id, emdEstNo: m.estNo, emdPaidDate: m.paidDate, emdWorkName: m.workName, emdValue: m.emdValue || 0, emdTenderFee: m.tenderFee || 0, emdBankFee: m.bankFee || 0, emdStatus: m.status || "Pending" }).forEach(([k, v]) => { document.getElementById(k).value = v || ""; });
+    }
+    document.getElementById("emdModal").classList.add("open");
+  }
+  function saveEmdFromModal(e) {
+    e.preventDefault();
+    const id = document.getElementById("editEmdId").value;
+    const item = { id: id || ("emd-" + Date.now()), estNo: document.getElementById("emdEstNo").value.trim(), paidDate: document.getElementById("emdPaidDate").value, workName: document.getElementById("emdWorkName").value.trim(), emdValue: Number(document.getElementById("emdValue").value || 0), tenderFee: Number(document.getElementById("emdTenderFee").value || 0), bankFee: Number(document.getElementById("emdBankFee").value || 0), status: document.getElementById("emdStatus").value };
+    if (findDupByKey(appData.emd, item, id, ["estNo", "emdValue", "paidDate"]) && !confirm("Duplicate EMD Warning. Save anyway?")) return;
+    if (id) appData.emd[appData.emd.findIndex(x => x.id === id)] = item; else appData.emd.unshift(item);
+    persistLocalData(); closeModal("emdModal"); renderActiveView();
+  }
+  function deleteEmd(id) { if (!confirm("Delete this EMD record?")) return; appData.emd = appData.emd.filter(x => x.id !== id); persistLocalData(); renderActiveView(); }
+
+  function openRetentionModal(id) {
+    document.getElementById("retentionForm").reset();
+    document.getElementById("editRetId").value = "";
+    if (id) {
+      const r = appData.retention.find(x => x.id === id);
+      if (r) Object.entries({ editRetId: r.id, retEstNo: r.estNo, retDueDate: r.dueDate, retProjectName: r.division, retHeld: r.held || 0, retReleased: r.released || 0, retStatus: r.status || "Held" }).forEach(([k, v]) => { document.getElementById(k).value = v || ""; });
+    }
+    document.getElementById("retentionModal").classList.add("open");
+  }
+  function saveRetentionFromModal(e) {
+    e.preventDefault();
+    const id = document.getElementById("editRetId").value;
+    const item = { id: id || ("ret-" + Date.now()), estNo: document.getElementById("retEstNo").value.trim(), dueDate: document.getElementById("retDueDate").value, division: document.getElementById("retProjectName").value.trim(), held: Number(document.getElementById("retHeld").value || 0), released: Number(document.getElementById("retReleased").value || 0), status: document.getElementById("retStatus").value };
+    if (findDupByKey(appData.retention, item, id, ["estNo"]) && !confirm("Duplicate Retention Warning. Save anyway?")) return;
+    if (id) appData.retention[appData.retention.findIndex(x => x.id === id)] = item; else appData.retention.unshift(item);
+    persistLocalData(); closeModal("retentionModal"); renderActiveView();
+  }
+  function deleteRetention(id) { if (!confirm("Delete this Retention record?")) return; appData.retention = appData.retention.filter(x => x.id !== id); persistLocalData(); renderActiveView(); }
+
+  // RA Bills
+  function recalcProjectFromRa(proj) {
+    const bills = Array.isArray(proj.raBills) ? proj.raBills : [];
+    if (!bills.length) return;
+    proj.billingDone = bills.reduce((s, b) => s + Number(b.amount || 0), 0);
+    proj.received = bills.reduce((s, b) => s + Number(b.received || 0), 0);
+    const last = bills[bills.length - 1];
+    if (last && last.mbNo) proj.mbNo = last.mbNo;
+  }
+  function openRaBillsModal(projectId) {
+    const proj = appData.projects.find(p => p.id === projectId);
+    if (!proj) return;
+    proj.raBills = Array.isArray(proj.raBills) ? proj.raBills : [];
+    document.getElementById("raProjectId").value = proj.id;
+    document.getElementById("raModalTitle").textContent = `RA Bills — ${proj.estNo || ""} (${proj.workName || ""})`;
+    renderRaTable(proj);
+    document.getElementById("raBillsModal").classList.add("open");
+  }
+  function renderRaTable(proj) {
+    const tbody = document.getElementById("raBillsTableBody");
+    const bills = proj.raBills || [];
+    tbody.innerHTML = bills.length
+      ? bills.map((b, i) => `<tr><td><b>${b.stage}</b></td><td>${b.mbNo || "-"}</td><td>${b.date || "-"}</td><td>${fmtINR(b.amount)}</td><td>${fmtINR(b.received)}</td><td>${b.remarks || "-"}</td><td><button class="btn btn-outline" style="color:#b91c1c;" onclick="deleteRaBillRow(${i})">Del</button></td></tr>`).join("")
+      : `<tr><td colspan="7" style="text-align:center;color:#64748b;">No RA bills logged yet.</td></tr>`;
+  }
+  function addRaBillRow() {
+    const pid = document.getElementById("raProjectId").value;
+    const proj = appData.projects.find(p => p.id === pid);
+    if (!proj) return;
+    proj.raBills = proj.raBills || [];
+    proj.raBills.push({ stage: document.getElementById("raStage").value, mbNo: document.getElementById("raMbNo").value.trim(), date: document.getElementById("raDate").value, amount: Number(document.getElementById("raAmount").value || 0), received: Number(document.getElementById("raReceived").value || 0), remarks: document.getElementById("raRemarks").value.trim() });
+    recalcProjectFromRa(proj);
+    persistLocalData(); renderRaTable(proj); renderActiveView();
+  }
+  function deleteRaBillRow(index) {
+    const pid = document.getElementById("raProjectId").value;
+    const proj = appData.projects.find(p => p.id === pid);
+    if (!proj || !Array.isArray(proj.raBills)) return;
+    proj.raBills.splice(index, 1);
+    recalcProjectFromRa(proj);
+    persistLocalData(); renderRaTable(proj); renderActiveView();
+  }
+
+  function switchView(viewName) {
+    currentView = viewName;
+    document.querySelectorAll(".nav-item").forEach(btn => btn.classList.toggle("active", btn.dataset.view === viewName));
+    document.querySelectorAll(".app-view").forEach(sec => { sec.style.display = "none"; });
+    const viewMap = {
+      pwd_nashik: { cat: "PWD Nashik", title: "PWD Nashik (Deposit Fund)" },
+      pwd_mumbai: { cat: "PWD Mumbai", title: "PWD Mumbai/Thane (Deposit Fund)" },
+      private: { cat: "Private", title: "Private Projects" },
+      below10_nashik: { cat: "Below 10L Nashik", title: "Below 10L - Nashik SR" },
+      below10_thane: { cat: "Below 10L Thane", title: "Below 10L - Thane SR" },
+      ts_nashik: { cat: "TS Nashik", title: "Nashik TS Balance" },
+      ts_mumbai_thane: { cat: "TS Mumbai/Thane", title: "Mumbai/Thane TS Balance" }
+    };
+    if (viewMap[viewName]) {
+      document.getElementById("view-projects").style.display = "block";
+      document.getElementById("projectViewTitle").textContent = viewMap[viewName].title;
+      renderProjectCategoryTable(viewMap[viewName].cat);
+    } else {
+      const el = document.getElementById("view-" + viewName);
+      if (el) el.style.display = "block";
+    }
+    renderActiveView();
+  }
+
+  function setDashboardFilter(filter, btnEl) {
+    dashboardFilter = filter;
+    document.querySelectorAll("#dashboardChips .chip-btn").forEach(b => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+    renderDashboard();
+  }
+
+  function getUniqueAlerts() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const map = new Map();
+    for (const p of appData.projects) {
+      if (isArchived(p) || p.projectCompleted) continue;
+      const eff = getLatestEotDate(p);
+      if (!eff) continue;
+      const d = new Date(eff + "T00:00:00");
+      if (isNaN(d.getTime())) continue;
+      const days = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+      if (days <= 30) {
+        const key = `eot-${p.id || p.estNo}`;
+        map.set(key, { id: p.id, estNo: p.estNo || "-", name: p.workName || "-", due: eff, days, severity: days < 0 ? "expired" : (days <= 10 ? "urgent" : "warning") });
+      }
+    }
+    return Array.from(map.values());
+  }
+
+  function renderDashboard() {
+    const completed = appData.projects.filter(isArchived);
+    const active = appData.projects.filter(p => !isArchived(p));
+    document.getElementById("sideCompletedCount").textContent = completed.length;
+    document.getElementById("completedTableBody").innerHTML = completed.map(p => `<tr><td><b>${p.category}</b><br><span style="font-size:11px;color:#64748b;">${p.division}</span></td><td>${p.estNo || "-"}</td><td>${p.workName || "-"}</td><td>${fmtINR(p.woAmtGst)}</td><td>${fmtINR(p.ourShare)}</td><td>${fmtINR(p.billingDone)}</td><td>${fmtINR(p.received)}</td><td><span style="color:#15803d;font-weight:700;">Completed &amp; Settled</span></td><td><button class="btn btn-outline" onclick="openEditModal('${p.id}')">Edit</button> <button class="btn btn-outline" style="color:#b91c1c;" onclick="deleteProject('${p.id}')">Del</button></td></tr>`).join("");
+
+    const sumCat = pred => active.filter(pred).reduce((s, p) => s + Number(p.ourShare || 0), 0);
+    const totalWo = active.filter(p => !String(p.category || "").includes("TS")).reduce((s, p) => s + Number(p.woAmtGst || 0), 0);
+    const ourShare = active.reduce((s, p) => s + Number(p.ourShare || 0), 0);
+    const jvShare = active.reduce((s, p) => s + Number(p.jvShare || 0), 0);
+    const pwdNashik = sumCat(p => p.category === "PWD Nashik");
+    const pwdMumbai = sumCat(p => p.category === "PWD Mumbai");
+    const priv = sumCat(p => p.category === "Private");
+    const amcNashik = sumCat(p => p.category === "AMC" && p.division === "Nashik");
+    const amcThane = sumCat(p => p.category === "AMC" && p.division !== "Nashik");
+    const srNashik = sumCat(p => p.category === "Below 10L Nashik");
+    const srThane = sumCat(p => p.category === "Below 10L Thane");
+    const billingDone = active.reduce((s, p) => s + Number(p.billingDone || 0), 0);
+    const received = active.reduce((s, p) => s + Number(p.received || 0), 0);
+
+    document.getElementById("hdrOurShareSum").textContent = fmtINR(ourShare);
+    document.getElementById("kpiTotalContract").textContent = fmtINR(totalWo);
+    document.getElementById("kpiOurShare").textContent = fmtINR(ourShare);
+    document.getElementById("kpiJvShare").textContent = fmtINR(jvShare);
+    document.getElementById("kpiPwdNashik").textContent = fmtINR(pwdNashik);
+    document.getElementById("kpiPwdMumbai").textContent = fmtINR(pwdMumbai);
+    document.getElementById("kpiPrivate").textContent = fmtINR(priv);
+    document.getElementById("kpiAmcNashik").textContent = fmtINR(amcNashik);
+    document.getElementById("kpiAmcThane").textContent = fmtINR(amcThane);
+    document.getElementById("kpiSrNashik").textContent = fmtINR(srNashik);
+    document.getElementById("kpiSrThane").textContent = fmtINR(srThane);
+    document.getElementById("kpiBillingDone").textContent = fmtINR(billingDone);
+    document.getElementById("kpiReceived").textContent = fmtINR(received);
+    document.getElementById("kpiReceivable").textContent = fmtINR(Math.max(0, billingDone - received));
+    document.getElementById("kpiBalanceBilling").textContent = fmtINR(Math.max(0, ourShare - billingDone));
+
+    const alerts = getUniqueAlerts();
+    document.getElementById("topAlertCount").textContent = alerts.length;
+    document.getElementById("sideAlertCount").textContent = alerts.length;
+    const panel = document.getElementById("dashboardAlertPanel");
+    const list = document.getElementById("dashboardAlertList");
+    const alertsView = document.getElementById("alertsViewContainer");
+
+    if (alerts.length) {
+      const html = alerts.map(a => {
+        const bg = a.severity === "expired" ? "#991b1b" : (a.severity === "urgent" ? "#dc2626" : "#d97706");
+        const tag = a.severity === "expired" ? `EXPIRED (${Math.abs(a.days)}d overdue)` : `${a.days} Days Left`;
+        return `<div class="alert-row"><div><b>${a.estNo}</b> — ${a.name} <span style="color:#475569;font-size:11.5px;">(End Date: ${a.due})</span></div><div style="display:flex;align-items:center;gap:8px;"><span class="alert-urgent-tag" style="background:${bg};">${tag}</span><button class="btn btn-outline" onclick="openEditModal('${a.id}')">Add Extension</button></div></div>`;
+      }).join("");
+      panel.style.display = "block";
+      list.innerHTML = html;
+      alertsView.innerHTML = html;
+    } else {
+      panel.style.display = "none";
+      list.innerHTML = "";
+      alertsView.innerHTML = `<div class="kpi-card">No expiring projects within 30 days.</div>`;
+    }
+
+    const divRows = [["PWD Nashik", pwdNashik], ["PWD Mumbai/Thane", pwdMumbai], ["Private", priv], ["AMC Nashik/Thane", amcNashik + amcThane], ["SR <10L", srNashik + srThane]];
+    const maxDiv = Math.max(1, ...divRows.map(r => r[1]));
+    document.getElementById("chartDivisionBars").innerHTML = divRows.map(([lbl, val]) => `<div style="margin-bottom:7px;"><div style="display:flex;justify-content:space-between;font-size:12px;"><span>${lbl}</span><b>${fmtINR(val)}</b></div><div style="height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:3px;"><div style="height:100%;width:${Math.min(100, (val / maxDiv) * 100)}%;background:#0284c7;"></div></div></div>`).join("");
+
+    const emdRefundableOnly = appData.emd.filter(m => m.status !== "Refunded").reduce((s, m) => s + Number(m.emdValue || 0), 0);
+    const cfRows = [["Billing Done", billingDone, "#0369a1"], ["Received", received, "#16a34a"], ["EMD Refundable Only", emdRefundableOnly, "#0f766e"]];
+    const maxCf = Math.max(1, ...cfRows.map(r => r[1]));
+    document.getElementById("chartCashflowBars").innerHTML = cfRows.map(([lbl, val, col]) => `<div style="margin-bottom:7px;"><div style="display:flex;justify-content:space-between;font-size:12px;"><span>${lbl}</span><b>${fmtINR(val)}</b></div><div style="height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:3px;"><div style="height:100%;width:${Math.min(100, (val / maxCf) * 100)}%;background:${col};"></div></div></div>`).join("");
+
+    const q = (document.getElementById("globalSearchInput")?.value || "").trim().toLowerCase();
+    let rows = active.filter(p => !q || [p.category, p.division, p.estNo, p.workName, p.mbNo, p.workStatus, p.remarks].some(v => String(v || "").toLowerCase().includes(q)));
+    if (dashboardFilter === "jv") rows = rows.filter(p => Number(p.jvShare || 0) > 0);
+    if (dashboardFilter === "mb_pending") rows = rows.filter(p => String(p.mbNo || "").toLowerCase().includes("pending"));
+    if (dashboardFilter === "ts") rows = rows.filter(p => String(p.category || "").includes("TS"));
+    if (dashboardFilter === "amc") rows = rows.filter(p => p.category === "AMC");
+
+    document.getElementById("dashboardTableBody").innerHTML = rows.map(p => {
+      const rec = Math.max(0, Number(p.billingDone || 0) - Number(p.received || 0));
+      const raCount = Array.isArray(p.raBills) ? p.raBills.length : 0;
+      return `<tr><td><b>${p.category}</b><br><span style="color:#64748b;font-size:11px;">${p.division}</span></td><td>${p.estNo || "-"}</td><td>${p.workName || "-"}<br><span style="color:#64748b;font-size:11px;">End: ${getLatestEotDate(p) || "-"}</span></td><td>${fmtINR(p.woAmtGst)}</td><td>${fmtINR(p.ourShare)}</td><td>${fmtINR(p.jvShare)}</td><td>${fmtINR(p.billingDone)}</td><td>${fmtINR(p.received)}</td><td>${fmtINR(rec)}</td><td>${p.workStatus || ""}<br><span style="font-size:11px;color:#0369a1;">${p.mbNo || ""}</span></td><td><button class="btn btn-outline" onclick="openEditModal('${p.id}')">Edit</button> <button class="btn btn-outline" onclick="openRaBillsModal('${p.id}')">${raCount ? `RA (${raCount})` : "RA Bills"}</button></td></tr>`;
+    }).join("");
+  }
+
+  function renderProjectCategoryTable(category) {
+    const q = (document.getElementById("globalSearchInput")?.value || "").trim().toLowerCase();
+    const rows = appData.projects.filter(p => !isArchived(p) && p.category === category && (!q || JSON.stringify(p).toLowerCase().includes(q)));
+    document.getElementById("projectViewTableBody").innerHTML = rows.map(p => {
+      const rec = Math.max(0, Number(p.billingDone || 0) - Number(p.received || 0));
+      const raCount = Array.isArray(p.raBills) ? p.raBills.length : 0;
+      return `<tr><td>${p.estNo || "-"}</td><td>${p.workName || "-"}</td><td>${fmtINR(p.woAmtGst)}</td><td>${fmtINR(p.ourShare)}</td><td>${fmtINR(p.jvShare)}</td><td>${fmtINR(p.billingDone)}</td><td>${fmtINR(p.received)}</td><td>${fmtINR(rec)}</td><td>${p.workStatus || ""}</td><td>${p.mbNo || "-"}</td><td><button class="btn btn-outline" onclick="openEditModal('${p.id}')">Edit</button> <button class="btn btn-outline" onclick="openRaBillsModal('${p.id}')">${raCount ? `RA (${raCount})` : "RA Bills"}</button> <button class="btn btn-outline" style="color:#b91c1c;" onclick="deleteProject('${p.id}')">Del</button></td></tr>`;
+    }).join("");
+  }
+
+  function renderAmcView() {
+    const amcs = appData.projects.filter(p => p.category === "AMC" && !isArchived(p));
+    document.getElementById("amcTotalVal").textContent = fmtINR(amcs.reduce((s, p) => s + Number(p.woAmtGst || 0), 0));
+    document.getElementById("amcBilledVal").textContent = fmtINR(amcs.reduce((s, p) => s + Number(p.billingDone || 0), 0));
+    document.getElementById("amcRecVal").textContent = fmtINR(amcs.reduce((s, p) => s + Number(p.received || 0), 0));
+    document.getElementById("amcDueVal").textContent = fmtINR(amcs.reduce((s, p) => s + Math.max(0, Number(p.billingDone || 0) - Number(p.received || 0)), 0));
+    document.getElementById("amcTableBody").innerHTML = amcs.map(p => {
+      const d = p.woDate ? new Date(p.woDate + "T00:00:00") : null;
+      const ann = d ? new Date(d.getFullYear() + 1, d.getMonth(), d.getDate()).toISOString().slice(0, 10) : "Pending WO Date";
+      return `<tr><td>${p.division}</td><td>${p.estNo}</td><td>${p.workName}</td><td>${p.woDate || "-"}</td><td>${p.amcYears || 1} Yr</td><td>${ann}</td><td>Q1–Q4 Active</td><td>Q1–Q4</td><td>${p.mbNo || "-"}</td><td>${p.workStatus}</td><td><button class="btn btn-outline" onclick="openEditModal('${p.id}')">Edit</button> <button class="btn btn-outline" style="color:#b91c1c;" onclick="deleteProject('${p.id}')">Del</button></td></tr>`;
+    }).join("");
+  }
+
+  function renderSdView() {
+    const held = appData.sd.filter(s => s.status !== "Released").reduce((a, b) => a + Number(b.amount || 0), 0);
+    const rel = appData.sd.filter(s => s.status === "Released").reduce((a, b) => a + Number(b.amount || 0), 0);
+    document.getElementById("sdTotalHeld").textContent = fmtINR(held);
+    document.getElementById("sdTotalReleased").textContent = fmtINR(rel);
+    document.getElementById("sdActiveCount").textContent = appData.sd.filter(s => s.status !== "Released").length;
+    document.getElementById("sdExpiringCount").textContent = appData.sd.filter(s => s.toDate).length;
+    document.getElementById("sdTableBody").innerHTML = appData.sd.map(s => `<tr><td>${s.estNo}</td><td>${s.workName}</td><td>${s.bankName}</td><td>${s.holderName || "-"}</td><td>${fmtINR(s.amount)}</td><td>${s.years || 1}</td><td>${s.fromDate || "-"}</td><td>${s.toDate || "-"}</td><td>${s.status}</td><td><button class="btn btn-outline" onclick="openSdModal('${s.id}')">Edit</button> <button class="btn btn-outline" style="color:#b91c1c;" onclick="deleteSd('${s.id}')">Del</button></td></tr>`).join("");
+  }
+
+  function renderEmdView() {
+    const pendingEmd = appData.emd.filter(m => m.status !== "Refunded").reduce((a, b) => a + Number(b.emdValue || 0), 0);
+    const refundedEmd = appData.emd.filter(m => m.status === "Refunded").reduce((a, b) => a + Number(b.emdValue || 0), 0);
+    document.getElementById("emdPendingTotal").textContent = fmtINR(pendingEmd);
+    document.getElementById("emdRefundedTotal").textContent = fmtINR(refundedEmd);
+    document.getElementById("emdTenderFeeTotal").textContent = fmtINR(appData.emd.reduce((a, b) => a + Number(b.tenderFee || 0), 0));
+    document.getElementById("emdBankFeeTotal").textContent = fmtINR(appData.emd.reduce((a, b) => a + Number(b.bankFee || 0), 0));
+    document.getElementById("emdTableBody").innerHTML = appData.emd.map(m => `<tr><td>${m.estNo}</td><td>${m.workName}</td><td>${fmtINR(m.emdValue)}</td><td>${fmtINR(m.tenderFee)}</td><td>${fmtINR(m.bankFee)}</td><td>${fmtINR(Number(m.emdValue || 0) + Number(m.tenderFee || 0) + Number(m.bankFee || 0))}</td><td>${m.paidDate || "-"}</td><td>${m.status}</td><td><button class="btn btn-outline" onclick="openEmdModal('${m.id}')">Edit</button> <button class="btn btn-outline" style="color:#b91c1c;" onclick="deleteEmd('${m.id}')">Del</button></td></tr>`).join("");
+  }
+
+  function renderRetentionView() {
+    const held = appData.retention.reduce((a, b) => a + Number(b.held || 0), 0);
+    const rel = appData.retention.reduce((a, b) => a + Number(b.released || 0), 0);
+    document.getElementById("retHeldTotal").textContent = fmtINR(held);
+    document.getElementById("retReleasedTotal").textContent = fmtINR(rel);
+    document.getElementById("retBalanceTotal").textContent = fmtINR(Math.max(0, held - rel));
+    document.getElementById("retCount").textContent = appData.retention.length;
+    document.getElementById("retentionTableBody").innerHTML = appData.retention.map(r => `<tr><td>${r.estNo}</td><td>${r.division}</td><td>${fmtINR(r.held)}</td><td>${fmtINR(r.released)}</td><td>${fmtINR(Math.max(0, Number(r.held || 0) - Number(r.released || 0)))}</td><td>${r.dueDate || "-"}</td><td>${r.status}</td><td><button class="btn btn-outline" onclick="openRetentionModal('${r.id}')">Edit</button> <button class="btn btn-outline" style="color:#b91c1c;" onclick="deleteRetention('${r.id}')">Del</button></td></tr>`).join("");
+  }
+
+  function renderActiveView() {
+    renderDashboard();
+    renderAmcView();
+    renderSdView();
+    renderEmdView();
+    renderRetentionView();
+    const viewMap = { pwd_nashik: "PWD Nashik", pwd_mumbai: "PWD Mumbai", private: "Private", below10_nashik: "Below 10L Nashik", below10_thane: "Below 10L Thane", ts_nashik: "TS Nashik", ts_mumbai_thane: "TS Mumbai/Thane" };
+    if (viewMap[currentView]) renderProjectCategoryTable(viewMap[currentView]);
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const urlInput = document.getElementById("gasUrlInput");
+    if (urlInput) urlInput.value = getGasUrl();
+    setConnectionStatus(false, "Ready");
+    renderActiveView();
+  });
+</script>
+
+
+
+  <!-- === START PART 7: PROJECT LEDGER MODAL (CLICK PROJECT NAME) === -->
+  <script>
+    (function () {
+      if (!document.getElementById("projectLedgerModal")) {
+        const wrap = document.createElement("div");
+        wrap.id = "projectLedgerModal";
+        wrap.className = "modal-backdrop";
+        wrap.innerHTML = `
+          <div class="modal-card" style="max-width:960px;">
+            <div class="modal-header"><h3 id="ledgerModalTitle">Project Ledger</h3><button class="modal-close" onclick="closeModal('projectLedgerModal')">&times;</button></div>
+            <div class="modal-body" id="ledgerPrintArea">
+              <div id="ledgerHeaderInfo" style="margin-bottom:12px; padding:10px 12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;"></div>
+              <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px;" id="ledgerKpiGrid"></div>
+              <div style="font-size:13px; font-weight:800; color:#0f172a; margin:12px 0 6px; display:flex; justify-content:space-between; align-items:center;">
+                <span>RA Bill-wise Ledger (RA-1, RA-2, RA-3 ... Final)</span>
+                <button type="button" class="btn btn-primary" id="ledgerOpenRaBtn" style="padding:5px 10px; font-size:11.5px;">+ Add / Manage RA Bills</button>
+              </div>
+              <div class="table-wrap" style="margin-bottom:14px;">
+                <table class="data-table">
+                  <thead><tr><th>Stage</th><th>MB No.</th><th>Bill Date</th><th>Bill Amount (₹)</th><th>Received (₹)</th><th>Bill Balance (₹)</th><th>Remarks</th></tr></thead>
+                  <tbody id="ledgerRaBody"></tbody>
+                  <tfoot id="ledgerRaFoot"></tfoot>
+                </table>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <div><div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:6px;">Clause 38 Amendments</div><div class="table-wrap"><table class="data-table"><thead><tr><th>Ref</th><th>Date</th><th>Value (₹)</th><th>Remarks</th></tr></thead><tbody id="ledgerAmdBody"></tbody></table></div></div>
+                <div><div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:6px;">Extension (EOT) History</div><div class="table-wrap"><table class="data-table"><thead><tr><th>Ref</th><th>Extended Until</th><th>Remarks</th></tr></thead><tbody id="ledgerEotBody"></tbody></table></div></div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline" onclick="printProjectLedger()">Print Ledger</button>
+              <button type="button" class="btn btn-outline" onclick="closeModal('projectLedgerModal')">Close</button>
+            </div>
+          </div>`;
+        document.body.appendChild(wrap);
+      }
+      window.openProjectLedger = function (projectId) {
+        const p = (appData.projects || []).find(x => x.id === projectId);
+        if (!p) return;
+        const wo = Number(p.woAmtGst || 0), ourShare = p.ourShare !== undefined ? Number(p.ourShare) : wo, jvShare = Number(p.jvShare || 0), billed = Number(p.billingDone || 0), received = Number(p.received || 0);
+        document.getElementById("ledgerModalTitle").textContent = `Project Ledger — ${p.estNo || "-"}`;
+        document.getElementById("ledgerHeaderInfo").innerHTML = `<div style="font-size:14px; font-weight:800; color:#0f172a; margin-bottom:4px;">${p.workName || "-"}</div><div style="font-size:12px; color:#475569;"><b>Est / TS No:</b> ${p.estNo || "-"} &nbsp;|&nbsp; <b>Category:</b> ${p.category || "-"} (${p.division || "-"}) &nbsp;|&nbsp; <b>Status:</b> ${p.workStatus || "-"} &nbsp;|&nbsp; <b>Active End Date:</b> ${getLatestEotDate(p) || "Not Set"}</div>`;
+        const card = (label, val, color) => `<div style="background:#fff; border:1px solid #cbd5e1; border-top:3px solid ${color}; border-radius:6px; padding:8px 10px;"><div style="font-size:11px; color:#64748b; font-weight:700;">${label}</div><div style="font-size:15px; font-weight:800; color:#0f172a; margin-top:2px;">${fmtINR(val)}</div></div>`;
+        document.getElementById("ledgerKpiGrid").innerHTML = card("WO / Est Amount (GST)", wo, "#0f172a") + card("Our Share", ourShare, "#0284c7") + card("JV Share", jvShare, "#64748b") + card("Total Billing Done", billed, "#0369a1") + card("Balance Billing (Unbilled)", Math.max(0, ourShare - billed), "#d97706") + card("Actual Received", received, "#15803d") + card("Receivable (Billed Due)", Math.max(0, billed - received), "#dc2626") + card("Active MB / Ref", 0, "#475569").replace(fmtINR(0), p.mbNo || "-");
+        const bills = Array.isArray(p.raBills) ? p.raBills : [], raBody = document.getElementById("ledgerRaBody"), raFoot = document.getElementById("ledgerRaFoot");
+        if (!bills.length) { raBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b;">No RA bills added yet.</td></tr>`; raFoot.innerHTML = ""; }
+        else {
+          let sumBill = 0, sumRec = 0;
+          raBody.innerHTML = bills.map(b => { const amt = Number(b.amount || 0), rec = Number(b.received || 0); sumBill += amt; sumRec += rec; return `<tr><td><b>${b.stage || "-"}</b></td><td>${b.mbNo || "-"}</td><td>${b.date || "-"}</td><td>${fmtINR(amt)}</td><td>${fmtINR(rec)}</td><td style="font-weight:700; color:${amt - rec > 0 ? '#b91c1c' : '#15803d'};">${fmtINR(Math.max(0, amt - rec))}</td><td>${b.remarks || "-"}</td></tr>`; }).join("");
+          raFoot.innerHTML = `<tr style="background:#f1f5f9; font-weight:800;"><td colspan="3">TOTAL (${bills.length} Bills)</td><td>${fmtINR(sumBill)}</td><td>${fmtINR(sumRec)}</td><td>${fmtINR(Math.max(0, sumBill - sumRec))}</td><td></td></tr>`;
+        }
+        document.getElementById("ledgerOpenRaBtn").onclick = () => { closeModal("projectLedgerModal"); openRaBillsModal(p.id); };
+        const amds = Array.isArray(p.amendments) ? p.amendments : [];
+        document.getElementById("ledgerAmdBody").innerHTML = amds.length ? amds.map(a => `<tr><td><b>${a.ref || "Cl.38"}</b></td><td>${a.date || "-"}</td><td>${fmtINR(a.amount)}</td><td>${a.remarks || "-"}</td></tr>`).join("") : `<tr><td colspan="4" style="text-align:center; color:#64748b;">No amendments</td></tr>`;
+        const exts = Array.isArray(p.extensions) ? p.extensions : [];
+        document.getElementById("ledgerEotBody").innerHTML = exts.length ? exts.map(x => `<tr><td><b>${x.ref || "EOT"}</b></td><td>${x.newDate || "-"}</td><td>${x.remarks || "-"}</td></tr>`).join("") : `<tr><td colspan="3" style="text-align:center; color:#64748b;">No extensions</td></tr>`;
+        document.getElementById("projectLedgerModal").classList.add("open");
+      };
+      window.printProjectLedger = function () {
+        const html = document.getElementById("ledgerPrintArea").innerHTML;
+        const w = window.open("", "_blank", "width=980,height=700");
+        w.document.write(`<html><head><title>Project Ledger</title><style>body{font-family:Segoe UI,Arial,sans-serif;padding:18px;}table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #cbd5e1;padding:6px;text-align:left;}th{background:#0f172a;color:#fff;}button{display:none!important;}</style></head><body>${html}</body></html>`);
+        w.document.close(); w.print();
+      };
+      function makeProjectNamesClickable() {
+        document.querySelectorAll("#dashboardTableBody tr, #projectViewTableBody tr, #completedTableBody tr").forEach(tr => {
+          const editBtn = tr.querySelector('button[onclick^="openEditModal("]');
+          if (!editBtn) return;
+          const m = editBtn.getAttribute("onclick").match(/openEditModal\('([^']+)'\)/);
+          if (!m) return;
+          const pid = m[1];
+          const nameCell = tr.parentElement.id === "projectViewTableBody" ? tr.children[1] : tr.children[2];
+          if (nameCell && !nameCell.dataset.ledgerBound) {
+            nameCell.dataset.ledgerBound = "1"; nameCell.style.cursor = "pointer"; nameCell.style.color = "#0369a1"; nameCell.style.textDecoration = "underline";
+            nameCell.addEventListener("click", () => openProjectLedger(pid));
+          }
+        });
+      }
+      const origRenderActive = window.renderActiveView;
+      window.renderActiveView = function () { if (typeof origRenderActive === "function") origRenderActive(); makeProjectNamesClickable(); };
+      makeProjectNamesClickable();
+    })();
+  </script>
+  <!-- === END PART 7 === -->
+
+  <!-- === START PART 8: LAST SYNCED TIMESTAMP & VIEW/EDIT LOCK === -->
+  <script>
+    (function () {
+      const controls = document.querySelector(".sync-controls");
+      let isLocked = localStorage.getItem("savlon_view_lock") === "1";
+      if (controls && !document.getElementById("lockToggleBtn")) {
+        const btn = document.createElement("button");
+        btn.id = "lockToggleBtn"; btn.type = "button"; btn.className = "btn btn-outline"; btn.style.fontWeight = "700";
+        btn.onclick = () => { isLocked = !isLocked; localStorage.setItem("savlon_view_lock", isLocked ? "1" : "0"); applyLockState(); };
+        controls.insertBefore(btn, controls.firstChild);
+      }
+      function applyLockState() {
+        const btn = document.getElementById("lockToggleBtn");
+        if (btn) {
+          btn.textContent = isLocked ? "🔒 View Only" : "✏️ Edit Mode";
+          btn.style.background = isLocked ? "#fef3c7" : "#dcfce7";
+          btn.style.color = isLocked ? "#92400e" : "#166534";
+          btn.style.borderColor = isLocked ? "#f59e0b" : "#22c55e";
+        }
+        document.querySelectorAll(".btn-sync, .btn-primary").forEach(el => {
+          if (el.id === "lockToggleBtn") return;
+          el.disabled = isLocked; el.style.opacity = isLocked ? "0.45" : "1"; el.style.pointerEvents = isLocked ? "none" : "auto";
+        });
+      }
+      function paintTimestamp(nowStr) {
+        const el = document.getElementById("headerSyncTime"); if (el) el.textContent = "• Last Uploaded: " + nowStr;
+        const strip = document.getElementById("lastActionTimestamp"); if (strip) strip.textContent = "Last Uploaded: " + nowStr;
+      }
+      const origSync = window.syncSheetData;
+      if (typeof origSync === "function") {
+        window.syncSheetData = async function () {
+          const nowStr = new Date().toLocaleString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+          appData.lastUploadedAt = nowStr; paintTimestamp(nowStr);
+          return origSync.apply(this, arguments);
+        };
+      }
+      const origLoad = window.loadSheetData;
+      if (typeof origLoad === "function") {
+        window.loadSheetData = async function () {
+          await origLoad.apply(this, arguments);
+          if (appData && appData.lastUploadedAt) paintTimestamp(appData.lastUploadedAt);
+        };
+      }
+      if (appData && appData.lastUploadedAt) paintTimestamp(appData.lastUploadedAt);
+      applyLockState();
+    })();
+  </script>
+  <!-- === END PART 8 === -->
+
+  <!-- === START PART 9: PASSWORD LOCK FOR DRIVE SYNC & SCRIPT === -->
+  <script>
+    (function () {
+      const GAS_PASSWORD = "Abhishek@112";
+      const tabBtn = document.querySelector('[data-view="sheet_bridge"]') || document.querySelector('[data-view="gas"]') || document.querySelector('[data-view="sync"]');
+      if (!tabBtn) return;
+
+      let unlocked = false;
+      let pendingView = null;
+
+      if (!document.getElementById("gasPasswordModal")) {
+        const modal = document.createElement("div");
+        modal.id = "gasPasswordModal";
+        modal.className = "modal-backdrop";
+        modal.innerHTML = `
+          <div class="modal-card" style="max-width:400px;">
+            <div class="modal-header"><h3>Drive Sync &amp; Script — Password</h3><button type="button" class="modal-close" id="gasPwdClose">&times;</button></div>
+            <form id="gasPwdForm">
+              <div class="modal-body">
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Password डालें</label>
+                <input type="password" id="gasPwdInput" required autocomplete="current-password" style="width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" />
+                <div id="gasPwdError" style="display:none;color:#b91c1c;font-size:12px;margin-top:6px;">गलत Password!</div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="gasPwdCancel">Cancel</button>
+                <button type="submit" class="btn btn-primary">Unlock</button>
+              </div>
+            </form>
+          </div>`;
+        document.body.appendChild(modal);
+      }
+
+      const modal = document.getElementById("gasPasswordModal");
+      const input = document.getElementById("gasPwdInput");
+      const errEl = document.getElementById("gasPwdError");
+
+      function closePwdModal() { modal.classList.remove("open"); input.value = ""; errEl.style.display = "none"; pendingView = null; }
+      document.getElementById("gasPwdClose").onclick = closePwdModal;
+      document.getElementById("gasPwdCancel").onclick = closePwdModal;
+
+      document.getElementById("gasPwdForm").onsubmit = (e) => {
+        e.preventDefault();
+        if (input.value === GAS_PASSWORD) {
+          unlocked = true;
+          const target = pendingView;
+          closePwdModal();
+          if (target && typeof window.switchView === "function") window.switchView(target);
+        } else {
+          errEl.style.display = "block";
+          input.focus();
+        }
+      };
+
+      tabBtn.addEventListener("click", (e) => {
+        if (unlocked) return;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        pendingView = tabBtn.dataset.view || "sheet_bridge";
+        errEl.style.display = "none";
+        modal.classList.add("open");
+        setTimeout(() => input.focus(), 50);
+      }, true);
+    })();
+  </script>
+  <!-- === END PART 9 === -->
+</body>
+</html>
